@@ -1,7 +1,4 @@
-namespace VerificaPreparazione2
-{
-    internal class Program
-    {
+        // classe evento
         internal class PagamentoEventArgs : EventArgs
         {
             public decimal Importo { get; }
@@ -16,107 +13,23 @@ namespace VerificaPreparazione2
             }
         }
 
-        internal abstract class MetodoPagamento
+        // classe padre
+        public event EventHandler<PagamentoEventArgs>? PagamentoElaborato;
+        protected virtual void OnPagamentoElaborato(decimal importo, bool riuscito, string dettaglio)
         {
-            private string _intestato;
-            public string Intestato
-            {
-                get { return _intestato; }
-                set
-                {
-                    if (value.Length < 1) throw new ArgumentException("Errore");
-                    _intestato = value;
-                }
-            }
-            public MetodoPagamento(string intestatario)
-            {
-                Intestato = intestatario;
-            }
-            public abstract void Paga(decimal importo);
-
-            public event EventHandler<PagamentoEventArgs>? PagamentoElaborato;
-
-            public void OnPagamentoElaborato(decimal importo, bool riuscito, string dettaglio)
-            {
-                PagamentoElaborato?.Invoke(this, new PagamentoEventArgs(importo, riuscito, dettaglio));
-            }
+            PagamentoElaborato?.Invoke(this, new PagamentoEventArgs(importo, riuscito, dettaglio));
         }
 
-        internal class CartaDiCredito : MetodoPagamento, IRimborsabile
-        {
-            private decimal _plafond;
-            public decimal Plafond
-            {
-                get { return _plafond; }
-                set
-                {
-                    if (value < 0) throw new ArgumentException("Errore");
-                    _plafond = value;
-                }
-            }
-            public CartaDiCredito(string intestatario, decimal plafond) : base(intestatario)
-            {
-                Plafond = plafond;
-            }
-
-            public override void Paga(decimal importo)
-            {
-                if (Plafond - importo < 0) { OnPagamentoElaborato(importo, false, "Importo troppo elevato"); return; }
-                OnPagamentoElaborato(importo, true, "Importo correttamente pagato"); Plafond -= importo;
-            }
-            public void Rimborsa(decimal importo)
-            {
-                if (importo < 0) { OnPagamentoElaborato(importo, false, "Valore del rimborso negativo"); return; }
-                OnPagamentoElaborato(importo, true, "Rimborso riuscito"); Plafond += importo;
-            }
-        }
-
-        internal class BuonoRegalo : MetodoPagamento
-        {
-            private decimal _saldo;
-            public decimal Saldo
-            {
-                get { return _saldo; }
-                set
-                {
-                    if (value < 0) throw new ArgumentException("Errore");
-                    _saldo = value;
-                }
-            }
-
-            public BuonoRegalo(string intestatario, decimal saldo) : base(intestatario)
-            {
-                Saldo = saldo;
-            }
-            public override void Paga(decimal importo)
-            {
-                if (Saldo - importo < 0) { OnPagamentoElaborato(importo, false, "Importo troppo elevato"); return; }
-                OnPagamentoElaborato(importo, true, "Importo correttamente pagato"); Saldo -= importo;
-            }
-        }
-
-        internal interface IRimborsabile
-        {
-            public void Rimborsa(decimal importo);
-        }
+        // classe figlio negli errori, oppure andato bene, dipende es
+        OnPagamentoElaborato(importo, true, "Importo correttamente pagato");
 
 
+        // nel program.cs
         static void Osservatore(object? sender, PagamentoEventArgs e)
         {
             Console.WriteLine(e.Dettaglio);
         }
 
-        static void Main(string[] args)
-        {
-            CartaDiCredito carta = new CartaDiCredito("kaf", 100);
-            carta.PagamentoElaborato += Osservatore;
-
-            carta.Paga(4000);
-            carta.Paga(60);
-            carta.Rimborsa(-400);
-            carta.Rimborsa(260);
-            carta.Paga(300);
-        }
-
-    }
-}
+        // nell' oggetto del main
+        carta.PagamentoElaborato += Osservatore; // aggiungere
+        carta.PagamentoElaborato -= Osservatore; // togliere
